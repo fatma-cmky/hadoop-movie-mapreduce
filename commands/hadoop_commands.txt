@@ -1,0 +1,161 @@
+==================================================
+الجزء الأول: تجهيز الملفات، HDFS، وبناء الـ JAR
+==================================================
+[cloudera@quickstart ~]$ ls /media
+cdrom
+[cloudera@quickstart ~]$ sudo mkdir -p /mnt/Shared
+[cloudera@quickstart ~]$ sudo mount -t vboxsf Shared /mnt/Shared
+[cloudera@quickstart ~]$ sudo ls /mnt/Shared
+movies_metadata.csv
+[cloudera@quickstart ~]$ mkdir -p ~/movie_project
+[cloudera@quickstart ~]$ sudo cp /mnt/Shared/movies_metadata.csv ~/movie_project/
+[cloudera@quickstart ~]$ sudo chown cloudera ~/movie_project/movies_metadata.csv
+[cloudera@quickstart ~]$ cd ~/movie_project
+[cloudera@quickstart movie_project]$ ls -lh
+total 33M
+-rwxr-xr-x 1 cloudera root 33M Dec 29 03:06 movies_metadata.csv
+[cloudera@quickstart movie_project]$ hdfs dfs -mkdir -p /user/cloudera/movie_input
+[cloudera@quickstart movie_project]$ hdfs dfs -put movies_metadata.csv /user/cloudera/movie_input/
+[cloudera@quickstart movie_project]$ hdfs dfs -ls /user/cloudera/movie_input
+Found 1 items
+-rw-r--r--   1 cloudera cloudera   34327599 2026-12-29 03:11 /user/cloudera/movie_input/movies_metadata.csv
+[cloudera@quickstart movie_project]$ mkdir -p ~/movie_project/src
+[cloudera@quickstart movie_project]$ cd ~/movie_project/src
+[cloudera@quickstart src]$ nano MovieMapper.java
+[cloudera@quickstart src]$ cp /mnt/Shared/MovieMapper.java* ~/movie_project/src/
+[cloudera@quickstart src]$ ls -la ~/movie_project/src/
+total 12
+drwxrwxrwx 2 cloudera cloudera 4096 Dec 29 03:35 .
+drwxrwxrwx 3 cloudera cloudera 4096 Dec 29 03:16 ..
+-rwxrwxrwx 1 cloudera cloudera 2773 Dec 29 03:35 MovieMapper.java.txt
+[cloudera@quickstart src]$ mv ~/movie_project/src/MovieMapper.java.txt ~/movie_project/src/MovieMapper.java 2>/dev/null || true
+[cloudera@quickstart src]$ ls -lh ~/movie_project/src/MovieMapper.java
+-rwxrwxrwx 1 cloudera cloudera 2.8K Dec 29 03:35 /home/cloudera/movie_project/src/MovieMapper.java
+[cloudera@quickstart src]$ cp /mnt/Shared/MovieReducer.java* ~/movie_project/src/
+[cloudera@quickstart src]$ cp /mnt/Shared/MovieDriver.java* ~/movie_project/src/
+[cloudera@quickstart src]$ mv MovieReducer.java.txt MovieReducer.java 2>/dev/null || true
+[cloudera@quickstart src]$ mv MovieDriver.java.txt MovieDriver.java 2>/dev/null || true
+[cloudera@quickstart src]$ ls -lh ~/movie_project/src/
+total 12K
+-rwxrwxrwx 1 cloudera cloudera 1.1K Dec 29 03:43 MovieDriver.java
+-rwxrwxrwx 1 cloudera cloudera 2.8K Dec 29 03:35 MovieMapper.java
+-rwxrwxrwx 1 cloudera cloudera 1.9K Dec 29 03:43 MovieReducer.java
+[cloudera@quickstart src]$ mkdir -p ~/movie_project/build
+[cloudera@quickstart src]$ javac -classpath $(hadoop classpath) -d ~/movie_project/build ~/movie_project/src/*.java
+[cloudera@quickstart src]$ jar -cvf ~/movie_project/movie-analysis.jar -C ~/movie_project/build/ .
+added manifest
+adding: MovieDriver.class(in = 1512) (out= 843)(deflated 44%)
+adding: MovieMapper.class(in = 3573) (out= 1758)(deflated 50%)
+adding: MovieReducer.class(in = 2584) (out= 1229)(deflated 52%)
+[cloudera@quickstart src]$ hadoop jar ~/movie_project/movie-analysis.jar MovieDriver /user/cloudera/movie_input
+Usage: MovieDriver <input path> <output path>
+[cloudera@quickstart src]$ hadoop jar ~/movie_project/movie-analysis.jar MovieDriver /user/cloudera/movie_input /user/cloudera/movie_output
+26/12/29 03:51:57 INFO client.RMProxy: Connecting to ResourceManager at /0.0.0.0:8032
+
+==================================================
+الجزء الثاني: تشغيل المهمة والعدادات
+==================================================
+26/12/29 03:51:57 WARN mapreduce.JobResourceUploader: Hadoop command-line option parsing not performed. Implement the Tool interface and execute your application with ToolRunner to remedy this.
+26/12/29 03:51:57 INFO input.FileInputFormat: Total input paths to process : 1
+26/12/29 03:51:57 INFO mapreduce.JobSubmitter: number of splits:1
+26/12/29 03:51:58 INFO mapreduce.JobSubmitter: Submitting tokens for job: job_1798535265146_0001
+26/12/29 03:51:58 INFO impl.YarnClientImpl: Submitted application application_1798535265146_0001
+26/12/29 03:51:58 INFO mapreduce.Job: The url to track the job: http://quickstart.cloudera:8088/proxy/application_1798535265146_0001/
+26/12/29 03:51:58 INFO mapreduce.Job: Running job: job_1798535265146_0001
+26/12/29 03:52:03 INFO mapreduce.Job: Job job_1798535265146_0001 running in uber mode : false
+26/12/29 03:52:03 INFO mapreduce.Job:  map 0% reduce 0%
+26/12/29 03:52:07 INFO mapreduce.Job:  map 100% reduce 0%
+26/12/29 03:52:13 INFO mapreduce.Job:  map 100% reduce 100%
+26/12/29 03:52:13 INFO mapreduce.Job: Job job_1798535265146_0001 completed successfully
+26/12/29 03:52:13 INFO mapreduce.Job: Counters: 49
+        File System Counters
+                FILE: Number of bytes read=1285989
+                FILE: Number of bytes written=2858341
+                FILE: Number of read operations=0
+                FILE: Number of large read operations=0
+                FILE: Number of write operations=0
+                HDFS: Number of bytes read=34327741
+                HDFS: Number of bytes written=2227
+                HDFS: Number of read operations=6
+                HDFS: Number of large read operations=0
+                HDFS: Number of write operations=2
+        Job Counters
+                Launched map tasks=1
+                Launched reduce tasks=1
+                Data-local map tasks=1
+                Total time spent by all maps in occupied slots (ms)=1784
+                Total time spent by all reduces in occupied slots (ms)=1772
+                Total time spent by all map tasks (ms)=1784
+                Total time spent by all reduce tasks (ms)=1772
+                Total vcore-milliseconds taken by all map tasks=1784
+                Total vcore-milliseconds taken by all reduce tasks=1772
+                Total megabyte-milliseconds taken by all map tasks=1826816
+                Total megabyte-milliseconds taken by all reduce tasks=1814528
+        Map-Reduce Framework
+                Map input records=45573
+                Map output records=42617
+                Map output bytes=1200749
+                Map output materialized bytes=1285989
+                Input split bytes=142
+                Combine input records=0
+                Combine output records=0
+                Reduce input groups=21
+                Reduce shuffle bytes=1285989
+                Reduce input records=42617
+                Reduce output records=21
+                Spilled Records=85234
+                Shuffled Maps =1
+
+==================================================
+الجزء الثالث: تكملة العدادات والمخرجات النهائية
+==================================================
+                Reduce shuffle bytes=1285989
+                Reduce input records=42617
+                Reduce output records=21
+                Spilled Records=85234
+                Shuffled Maps =1
+                Failed Shuffles=0
+                Merged Map outputs=1
+                GC time elapsed (ms)=68
+                CPU time spent (ms)=1780
+                Physical memory (bytes) snapshot=624447488
+                Virtual memory (bytes) snapshot=3165949952
+                Total committed heap usage (bytes)=703594496
+        Shuffle Errors
+                BAD_ID=0
+                CONNECTION=0
+                IO_ERROR=0
+                WRONG_LENGTH=0
+                WRONG_MAP=0
+                WRONG_REDUCE=0
+        File Input Format Counters
+                Bytes Read=34327599
+        File Output Format Counters
+                Bytes Written=2227
+[cloudera@quickstart src]$ hdfs dfs -ls /user/cloudera/movie_output
+Found 2 items
+-rw-r--r--   1 cloudera cloudera          0 2026-12-29 03:52 /user/cloudera/movie_output/_SUCCESS
+-rw-r--r--   1 cloudera cloudera       2227 2026-12-29 03:52 /user/cloudera/movie_output/part-r-00000
+[cloudera@quickstart src]$ hdfs dfs -cat /user/cloudera/movie_output/part-r-00000
+Action  count=4375 | avg_budget=11230438.95 | avg_revenue=27896597.68 | avg_rating=5.72 | total_votes=1054262
+Adventure       count=1459 | avg_budget=19278350.66 | avg_revenue=57759614.87 | avg_rating=5.95 | total_votes=611438
+Animation       count=1093 | avg_budget=9411678.75 | avg_revenue=32801713.91 | avg_rating=6.47 | total_votes=241785
+Comedy  count=8423 | avg_budget=3313071.26 | avg_revenue=8990916.64 | avg_rating=5.95 | total_votes=734804
+Crime   count=1607 | avg_budget=4246406.01 | avg_revenue=8450810.56 | avg_rating=6.15 | total_votes=201840
+Documentary     count=3003 | avg_budget=103621.11 | avg_revenue=346985.06 | avg_rating=6.58 | total_votes=41595
+Drama   count=11378 | avg_budget=2811579.86 | avg_revenue=6375175.43 | avg_rating=6.18 | total_votes=951841
+Family  count=497 | avg_budget=7170805.38 | avg_revenue=27521798.76 | avg_rating=5.89 | total_votes=78628
+Fantasy count=682 | avg_budget=10389666.65 | avg_revenue=28581577.40 | avg_rating=5.82 | total_votes=167797
+Foreign count=113 | avg_budget=92012.08 | avg_revenue=228494.06 | avg_rating=6.04 | total_votes=776
+History count=258 | avg_budget=3617624.55 | avg_revenue=7652812.39 | avg_rating=6.26 | total_votes=20097
+Horror  count=2576 | avg_budget=2173980.63 | avg_revenue=6633787.09 | avg_rating=5.19 | total_votes=269100
+Music   count=442 | avg_budget=1954825.86 | avg_revenue=4094291.41 | avg_rating=6.40 | total_votes=15879
+Mystery count=530 | avg_budget=3134028.06 | avg_revenue=7884630.50 | avg_rating=5.88 | total_votes=54992
+Romance count=1115 | avg_budget=2677011.25 | avg_revenue=8617193.82 | avg_rating=5.99 | total_votes=91377
+Science Fiction count=622 | avg_budget=8785175.49 | avg_revenue=27882848.97 | avg_rating=5.42 | total_votes=180818
+TV Movie        count=354 | avg_budget=304943.50 | avg_revenue=118644.07 | avg_rating=5.58 | total_votes=6618
+Thriller        count=1607 | avg_budget=4210184.88 | avg_revenue=9550637.96 | avg_rating=5.59 | total_votes=215094
+Unknown count=1739 | avg_budget=66269.75 | avg_revenue=107280.96 | avg_rating=5.93 | total_votes=7176
+War     count=358 | avg_budget=4025755.09 | avg_revenue=5932128.15 | avg_rating=6.26 | total_votes=23757
+Western count=386 | avg_budget=2090468.48 | avg_revenue=3874531.87 | avg_rating=5.63 | total_votes=24275
+[cloudera@quickstart src]$
